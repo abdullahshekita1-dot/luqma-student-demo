@@ -1,5 +1,5 @@
-const CACHE = 'luqma-pwa-v2';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './ai.js'];
+const CACHE = 'luqma-pwa-v3';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './ai.js?v=2'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)));
   self.skipWaiting();
@@ -15,5 +15,6 @@ self.addEventListener('fetch', event => {
     return response;
   }).catch(() => caches.match('./index.html'))));
 });
+
 
 
