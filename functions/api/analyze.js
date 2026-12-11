@@ -7,9 +7,22 @@ const clamp = (value, min, max) => {
   return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : 0;
 };
 
+const mealSchema = {
+  type: "OBJECT",
+  properties: {
+    name: { type: "STRING" },
+    foods: { type: "ARRAY", items: { type: "STRING" } },
+    calories: { type: "NUMBER" },
+    protein_g: { type: "NUMBER" },
+    carbs_g: { type: "NUMBER" },
+    fat_g: { type: "NUMBER" },
+  },
+  required: ["name", "foods", "calories", "protein_g", "carbs_g", "fat_g"],
+};
+
 export async function onRequestPost({ request, env }) {
   if (!env.GEMINI_API_KEY) {
-    return json({ error: "تحليل الصور غير مُعد بعد. أضف مفتاح Gemini المجاني إلى أسرار Cloudflare باسم GEMINI_API_KEY." }, 503);
+    return json({ error: "تحليل الصور غير مُعد بعد. أضف مفتاح Gemini إلى أسرار Cloudflare باسم GEMINI_API_KEY." }, 503);
   }
 
   try {
@@ -18,7 +31,7 @@ export async function onRequestPost({ request, env }) {
       return json({ error: "لم تصل صورة صالحة." }, 400);
     }
 
-    const match = payload.image.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/);
+    const match = payload.image.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
     if (!match) {
       return json({ error: "أرسل صورة JPG أو PNG أو WEBP صالحة." }, 400);
     }
@@ -43,34 +56,57 @@ export async function onRequestPost({ request, env }) {
             role: "user",
             parts: [
               {
-                text: 'حلل صورة طبق الطعام لأغراض مشروع جامعي تعليمي. أجب بالعربية وأخرج JSON فقط دون Markdown بالمفاتيح: name (اسم الوجبة بالعربية), foods (مصفوفة أسماء مكونات عربية), calories (تقدير تقريبي لسعرات الحصة الظاهرة), protein_g, carbs_g, fat_g (أعداد تقريبية). لا تدّع معرفة الكمية بدقة من الصورة. إذا لم تكن الصورة لطعام، اجعل name "لم أتعرف على وجبة" والمكونات مصفوفة فارغة والقيم 0. لا تقدم نصيحة طبية.',
+                text: 'حلل صورة طبق الطعام لأغراض مشروع جامعي تعليمي. أجب بالعربية. قدّر الحصة الظاهرة فقط ولا تدّع معرفة الكمية بدقة. إذا لم تكن الصورة لطعام، أعد اسم "لم أتعرف على وجبة" ومكونات فارغة وقيمًا صفرية. لا تقدم نصيحة طبية.',
               },
               { inline_data: { mime_type: mimeType, data: imageBytes } },
             ],
           }],
           generationConfig: {
             responseMimeType: "application/json",
+            responseSchema: mealSchema,
             temperature: 0.2,
-            maxOutputTokens: 500,
+            maxOutputTokens: 800,
           },
         }),
       },
     );
 
-    const result = await answer.json();
+    const raw = await answer.text();
+    let result;
+    try {
+      result = JSON.parse(raw);
+    } catch {
+      return json({ error: "ردّ Gemini وصل ناقصًا. جرّب صورة أوضح أو أصغر، ثم أعد المحاولة." }, 502);
+    }
+
     if (!answer.ok) {
-      const message = result.error?.message || "لم تنجح خدمة Gemini في تحليل الصورة.";
-      const status = answer.status === 429 ? 429 : answer.status === 400 ? 400 : 502;
-      return json({ error: message }, status);
+      const message = answer.status === 429
+        ? "وصلنا للحد المجاني مؤقتًا. جرّب لاحقًا بعد تجدد الحصة."
+        : answer.status === 400 || answer.status === 403
+          ? "Gemini رفض الطلب. راجع المفتاح وإعداد النموذج."
+          : "خدمة Gemini غير متاحة الآن. جرّب مرة أخرى.";
+      return json({ error: message }, answer.status === 429 ? 429 : 502);
     }
 
     const text = (result.candidates || [])
       .flatMap(candidate => candidate.content?.parts || [])
       .map(part => part.text || "")
-      .join("\n");
-    if (!text) return json({ error: "لم يرجع الذكاء الاصطناعي نتيجة. جرّب صورة أوضح." }, 502);
+      .join("\n")
+      .trim();
+    if (!text) return json({ error: "لم يرجع Gemini نتيجة. جرّب صورة أوضح." }, 502);
 
-    const parsed = JSON.parse(text);
+    let parsed;
+    try {
+      const cleanText = text.replace(/^\uFEFF/, "").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+      parsed = JSON.parse(cleanText);
+    } catch {
+      return json({ error: "وصلت نتيجة غير مكتملة من Gemini. جرّب المحاولة مرة أخرى." }, 502);
+    }
+
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return json({ error: "تنسيق نتيجة التحليل غير صالح. جرّب مرة أخرى." }, 502);
+    }
+
     return json({
       name: String(parsed.name || "وجبة مصوّرة").slice(0, 100),
       foods: Array.isArray(parsed.foods)
@@ -82,6 +118,6 @@ export async function onRequestPost({ request, env }) {
       fat_g: clamp(parsed.fat_g, 0, 500),
     });
   } catch (error) {
-    return json({ error: error.message || "حدث خطأ أثناء تحليل الصورة." }, 500);
+    return json({ error: "تعذر إكمال تحليل الصورة. تحقق من الاتصال وجرب مرة أخرى." }, 500);
   }
 }
