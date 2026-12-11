@@ -63,9 +63,9 @@ export async function onRequestPost({ request, env }) {
           }],
           generationConfig: {
             responseMimeType: "application/json",
-            responseSchema: mealSchema,
+            responseJsonSchema: { ...mealSchema, type: "object", properties: { name: { type: "string" }, foods: { type: "array", items: { type: "string" } }, calories: { type: "number" }, protein_g: { type: "number" }, carbs_g: { type: "number" }, fat_g: { type: "number" } } },
             temperature: 0.2,
-            maxOutputTokens: 800,
+            maxOutputTokens: 1200,
           },
         }),
       },
