@@ -7,8 +7,9 @@
 
   const button = document.createElement('button');
   button.id = 'runVision';
-  button.className = 'button small hidden';
+  button.className = 'button small';
   button.type = 'button';
+  button.disabled = true;
   button.textContent = '✨ تعرّف على الطعام بالذكاء الاصطناعي';
   const status = document.createElement('div');
   status.id = 'visionStatus';
@@ -19,13 +20,14 @@
   area.insertBefore(button, preview);
   area.insertBefore(status, preview);
   area.insertBefore(results, preview);
+  status.textContent = 'اختر صورة أولًا لتشغيل التعرف. يلزم تنزيل النموذج مجانًا عند أول استخدام؛ التحليل يتم على جهازك.';
 
   const arabic = {
     apple_pie:'فطيرة تفاح', baby_back_ribs:'أضلاع لحم', baklava:'بقلاوة', beef_carpaccio:'كارباتشيو لحم', beef_tartare:'تارتار لحم', beet_salad:'سلطة شمندر', beignets:'بينيه', bibimbap:'بيبيمباب', bread_pudding:'بودينغ خبز', breakfast_burrito:'بوريتو فطور', bruschetta:'بروشيتا', caesar_salad:'سلطة سيزر', cannoli:'كانولي', caprese_salad:'سلطة كابريزي', carrot_cake:'كيك جزر', ceviche:'سيفيتشي', cheese_plate:'طبق أجبان', cheesecake:'تشيز كيك', chicken_curry:'كاري دجاج', chicken_quesadilla:'كاساديا دجاج', chicken_wings:'أجنحة دجاج', chocolate_cake:'كيك شوكولاتة', chocolate_mousse:'موس شوكولاتة', churros:'تشوروز', clam_chowder:'شوربة محار', club_sandwich:'كلوب ساندويتش', crab_cakes:'كعك السلطعون', creme_brulee:'كريم بروليه', croque_madame:'كروك مدام', cupcakes:'كب كيك', deviled_eggs:'بيض محشو', donuts:'دونات', dumplings:'دامبلنغ', edamame:'إدامامي', eggs_benedict:'بيض بندكت', escargots:'حلزون', falafel:'فلافل', filet_mignon:'فيليه لحم', fish_and_chips:'سمك وبطاطس', foie_gras:'كبد الإوز', french_fries:'بطاطس مقلية', french_onion_soup:'شوربة بصل فرنسية', french_toast:'توست فرنسي', fried_calamari:'كاليماري مقلي', fried_rice:'أرز مقلي', frozen_yogurt:'زبادي مثلج', garlic_bread:'خبز بالثوم', gnocchi:'نيوكي', greek_salad:'سلطة يونانية', grilled_cheese_sandwich:'ساندويتش جبن مشوي', grilled_salmon:'سلمون مشوي', guacamole:'غواكامولي', gyoza:'جيوزا', hamburger:'برغر', hot_and_sour_soup:'شوربة حامض وحار', hot_dog:'هوت دوغ', huevos_rancheros:'بيض رانشيروس', hummus:'حمص', ice_cream:'آيس كريم', lasagna:'لازانيا', lobster_bisque:'شوربة كركند', lobster_roll_sandwich:'ساندويتش كركند', macaroni_and_cheese:'مكرونة بالجبن', macarons:'ماكرون', miso_soup:'شوربة ميسو', nachos:'ناتشوز', omelette:'عجة', onion_rings:'حلقات بصل', oysters:'محار', pad_thai:'باد تاي', paella:'باييلا', pancakes:'بان كيك', panna_cotta:'بانا كوتا', peking_duck:'بط بكين', pho:'فو', pizza:'بيتزا', pork_chop:'قطعة لحم خنزير', poutine:'بوتين', prime_rib:'ضلوع لحم بقري', pulled_pork_sandwich:'ساندويتش لحم', ramen:'رامن', ravioli:'رافيولي', red_velvet_cake:'كيك ريد فيلفيت', risotto:'ريزوتو', samosa:'سمبوسة', sashimi:'ساشيمي', scallops:'إسكالوب', seaweed_salad:'سلطة أعشاب بحرية', shrimp_and_grits:'جمبري وحبوب', spaghetti_bolognese:'سباغيتي بولونيز', spaghetti_carbonara:'سباغيتي كاربونارا', spring_rolls:'سبرينغ رول', steak:'ستيك', strawberry_shortcake:'كيك فراولة', sushi:'سوشي', tacos:'تاكو', takoyaki:'تاكوياكي', tiramisu:'تيراميسو', tuna_tartare:'تارتار تونة', waffles:'وافل'
   };
   let classifier;
   photo.addEventListener('change', () => {
-    button.classList.toggle('hidden', !photo.files?.length);
+    button.disabled = !photo.files?.length;
     status.textContent = photo.files?.length ? 'الصورة تبقى على جهازك. عند أول مرة يحتاج النموذج تنزيلًا مجانيًا.' : '';
     results.replaceChildren();
   });
