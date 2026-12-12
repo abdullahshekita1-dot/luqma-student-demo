@@ -1,30 +1,21 @@
-# لُقمة — موقع تجريبي للتغذية
+# Luqma Mobile PWA
 
-## التشغيل على الكمبيوتر
+This folder contains the mobile-first, installable PWA for the Luqma student project.
 
-1. افتح `index.html` بالنقر المزدوج.
-2. اختر **حلّل وجبة** ثم اضغط **تعبئة مثال تجريبي** أو أدخل المكونات والقيم بنفسك.
-3. راجع الأرقام وعدّلها، ثم اضغط **حفظ الوجبة**.
-4. ارجع إلى **الرئيسية** لمشاهدة ملخص اليوم، أو افتح **سجل الوجبات** لإدارة السجل.
+## Three connected views
+- Home: today's meal and nutrition overview.
+- Analyze Meal: choose or take a food photo, consent to Gemini analysis, review and edit suggested meal and nutrition values, then save.
+- Meal History: review and delete saved meal records.
 
-لا يحتاج الموقع إلى تثبيت أو حساب أو مفتاح API. يحفظ الوجبات في تخزين المتصفح على الجهاز نفسه.
+## AI and data
+The PWA sends the image to `/api/analyze` only after the user checks the consent box. The server-side function forwards it to Google Gemini. Gemini returns a likely meal description and approximate nutrition values; review them before saving. The original image is not stored in D1.
 
-## التثبيت كتطبيق على الهاتف
+Saved meals use `/api/meals` and Cloudflare D1 when hosted with the project. A device identifier associates records with the same browser; there is no account or cross-device account sync. The PWA shell can be cached for offline viewing, but Gemini analysis and D1 operations need an internet connection.
 
-هذه الملفات تتضمن نسخة PWA قابلة للتثبيت. لتثبيتها كتطبيق كامل الشاشة، يجب أولًا رفع الملفات إلى استضافة HTTPS. بعد توفر الرابط افتحه في Chrome على Android أو Safari على iPhone، ثم اختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق». يعمل دون اتصال بعد أول زيارة ناجحة. فتح ملف HTML مباشرة من الجهاز يعرض الموقع، لكنه لا يفعّل تثبيت PWA أو العمل دون اتصال.
+## Run and install
+Do not open `index.html` as a local file when using AI or database features. Run the project through Cloudflare Pages locally with `npx wrangler@latest pages dev .`, or open `https://luqma-abdullah-demo.pages.dev/mobile/`.
 
-## ما الذي يفعله هذا الإصدار
+On a phone, open the HTTPS mobile URL and choose Add to Home Screen / Install.
 
-- واجهة عربية متجاوبة لسطح المكتب والهاتف.
-- ملف تعريف PWA وأيقونة وذاكرة تخزين مؤقت للاستخدام دون اتصال بعد أول تحميل.
-- إضافة صورة أو التقاطها لمعاينتها محليًا، مع إدخال وتعديل مكونات الوجبة يدويًا.
-- مثال تعبئة توضيحي، وحساب مجموع القيم التي أدخلها المستخدم، وحفظ الوجبات وعرض ملخص اليوم والسجل.
-- يتعرف على صورة الوجبة عبر نموذج Food-101 مفتوح المصدر يعمل في المتصفح. يلزم تنزيل النموذج مجانًا في أول استخدام؛ تُعالج الصورة على الجهاز ولا تُرسل إلى خادم. التصنيف يحدد فئة الطبق فقط، ولا يقدّر وزن الحصة أو السعرات أو المكونات تلقائيًا.
-
-كل الأرقام الغذائية تقديرية، وبيانات المثال توضيحية فقط وليست نصيحة طبية أو قياسًا دقيقًا.
-
-## النشر العام
-
-هذه الحزمة جاهزة للرفع إلى استضافة HTTPS للملفات الثابتة. لم يُنشر رابط عام بعد؛ يلزم اختيار/ربط منصة استضافة مثل GitHub Pages أو Netlify أو Cloudflare Pages.
-
-
+## Demo and limitations
+The 'Fill sample' button inserts illustrative data. Image-based nutrition is approximate and is not medical advice. The Gemini API key is configured on the server; never add it to browser files.

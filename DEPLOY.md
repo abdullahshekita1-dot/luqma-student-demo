@@ -1,21 +1,24 @@
-# إعداد لُقمة على Cloudflare
+# Deploy Luqma on Cloudflare Pages
 
-## تفعيل قاعدة بيانات الوجبات (D1)
+The production application uses Cloudflare Pages Functions, Cloudflare D1, and Google Gemini.
 
-1. من لوحة Cloudflare افتح **Workers & Pages → D1 SQL Database → Create database**. سمّها `luqma-meals`.
-2. افتح قاعدة البيانات، ثم **Console**، والصق محتوى الملف `migrations/0001_create_meals.sql` وشغّله لإنشاء جدول الوجبات.
-3. افتح مشروع Pages **luqma-abdullah-demo → Settings → Functions → D1 database bindings → Add binding**.
-4. اكتب **Variable name**: `DB`، واختر قاعدة البيانات `luqma-meals`، ثم احفظ.
-5. أعد نشر المشروع من **Deployments → Retry deployment**.
-6. افتح `https://luqma-abdullah-demo.pages.dev/api/meals?client_id=YOUR_ID` للاختبار؛ بعد الربط، ستظهر استجابة JSON بدل رسالة عدم ربط قاعدة البيانات.
+## Configure D1
+1. Create a Cloudflare D1 database named `luqma-db`, or choose an existing database.
+2. In `wrangler.jsonc`, set `database_name` and `database_id` to match your database. Keep the binding name `DB`.
+3. The API creates its schema on first use. To apply the checked-in migration explicitly, run `npx wrangler@latest d1 migrations apply luqma-db --remote`.
 
-التطبيق ينشئ معرّفًا عشوائيًا على الجهاز، ويحفظ سجل هذا الجهاز في D1. لا ترفع صور الوجبات إلى قاعدة البيانات. السجل متاح لنفس المتصفح والجهاز فقط، ولا يوجد تسجيل دخول أو مزامنة شخصية بين أجهزة مختلفة.
+## Configure Gemini
+Add `GEMINI_API_KEY` as a Cloudflare Pages secret in Settings > Variables and Secrets, or run:
+`npx wrangler@latest pages secret put GEMINI_API_KEY --project-name luqma-abdullah-demo`
 
-## تطبيق الموبايل
+Do not put the key in HTML, JavaScript, GitHub, or a public environment file. `GEMINI_MODEL` is optional.
 
-افتح رابط الموقع من الهاتف؛ يتحول تلقائيًا إلى تطبيق الموبايل بثلاث شاشات:
-- الرئيسية: ملخص اليوم والوجبات.
-- إضافة وجبة: تصوير/اختيار صورة، اقتراح اسم الطعام، مراجعة المكونات والقيم قبل الحفظ.
-- سجل الوجبات: عرض الوجبات المحفوظة وحذفها.
+## Deploy
+Connect this repository to Cloudflare Pages with the repository root as the build output directory. Keep the `functions/` directory at the repository root.
+Deploy from a terminal with:
+`npx wrangler@latest pages deploy . --project-name luqma-abdullah-demo`
 
-تعرّف الصورة المحلي يقترح اسم الطبق فقط؛ راجع المكونات والكميات والقيم الغذائية يدويًا قبل الحفظ. تحليل Gemini على موقع الويب ميزة منفصلة تعتمد على حصة Google المجانية، وقد تتوقف مؤقتًا عند بلوغ حدود الاستخدام.
+The dashboard is at `/`, the mobile PWA is at `/mobile/`, and the status endpoint is `/api/status`.
+
+## Local preview
+Copy `.dev.vars.example` to `.dev.vars`, add `GEMINI_API_KEY`, then run `npx wrangler@latest pages dev .`. Do not commit `.dev.vars`. Apply the local D1 migration with `npx wrangler@latest d1 migrations apply luqma-db --local`.
