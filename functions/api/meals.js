@@ -4,6 +4,7 @@ const row = r => ({ id:r.id, name:r.name, type:r.meal_type, date:r.meal_date, ti
 
 export async function onRequest({ request, env }) {
   if (!env.DB) return json({ error:"قاعدة البيانات غير مربوطة بعد. أضف D1 binding باسم DB في Cloudflare." }, 503);
+  await ensureSchema(env.DB);
   const url = new URL(request.url);
   if (request.method === "GET") {
     const clientId = url.searchParams.get("client_id");
@@ -28,3 +29,28 @@ export async function onRequest({ request, env }) {
   return json({ error:"الطريقة غير مدعومة." },405);
 }
 function clamp(v,max){const n=Number(v);return Number.isFinite(n)?Math.min(max,Math.max(0,n)):0}
+
+
+let schemaPromise;
+function ensureSchema(db) {
+  if (!schemaPromise) {
+    schemaPromise = (async () => {
+      await db.prepare(`CREATE TABLE IF NOT EXISTS meals (
+        id TEXT PRIMARY KEY,
+        client_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        meal_type TEXT NOT NULL DEFAULT 'وجبة خفيفة',
+        meal_date TEXT NOT NULL,
+        meal_time TEXT NOT NULL,
+        foods_json TEXT NOT NULL DEFAULT '[]',
+        calories REAL NOT NULL DEFAULT 0,
+        protein_g REAL NOT NULL DEFAULT 0,
+        carbs_g REAL NOT NULL DEFAULT 0,
+        fat_g REAL NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )`).run();
+      await db.prepare('CREATE INDEX IF NOT EXISTS idx_meals_client_date ON meals(client_id, meal_date, created_at)').run();
+    })().catch(error => { schemaPromise = null; throw error; });
+  }
+  return schemaPromise;
+}

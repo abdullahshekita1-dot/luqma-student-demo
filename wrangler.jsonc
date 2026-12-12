@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "luqma-abdullah-demo",
+  "compatibility_date": "2026-12-12",
+  "pages_build_output_dir": "./",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "luqma-db",
+      "database_id": "9c1aa132-9665-468d-8b1d-9cf426854622"
+    }
+  ]
+}
